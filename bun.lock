@@ -5,6 +5,7 @@
     "": {
       "name": "panini",
       "dependencies": {
+        "@cspell/dict-el": "3.1.11",
         "cspell": "10.7.0",
       },
       "devDependencies": {
@@ -60,6 +61,8 @@
     "@cspell/dict-docker": ["@cspell/dict-docker@1.1.18", "", {}, "sha512-o1ol+819+nJzC9qNHr9WUZA40W3dTntjUWgl5pofvvc4JpIs1qfUg8aqcDx2CHR0w1Xg6/+nL1VV0lREz4lzKg=="],
 
     "@cspell/dict-dotnet": ["@cspell/dict-dotnet@5.0.17", "", {}, "sha512-/uKoy+ufycBsHqdUZJTlguos8RGbl51X4Hwvst2igqQyIal7aJ6RikPxRhGPxGUCMELWXJYmszb6vufuK27c5w=="],
+
+    "@cspell/dict-el": ["@cspell/dict-el@3.1.11", "", {}, "sha512-e5LDmejLQHF9ZN+F2WQFPrJV6DSM4/Ccc6xLT8T+W/LuwyAXmx+l5/oaSyG7Q0tMCRVi+e1vKZeVycLjuhMvsQ=="],
 
     "@cspell/dict-elixir": ["@cspell/dict-elixir@4.0.9", "", {}, "sha512-ccORmMaZUpN2tGAWgURJqerIsvA+aOzTX6dmRSsEzBrcGDQ5U4v8gYaman1gP1b87OzG9skPKbVFHyYJMoAUvw=="],
 

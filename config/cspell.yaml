@@ -40,6 +40,7 @@ ignorePaths:
   - '**/bun.lock'
   - '**/coverage/**'
   - '**/dist/**'
+  - '**/fonts/**'
   - '**/go.mod'
   - '**/go.sum'
   - '**/node_modules/**'
@@ -51,9 +52,12 @@ dictionaryDefinitions:
   - name: geo-gaussian
     path: dictionaries/geo-gaussian.txt
     addWords: true
+  - name: el
+    path: ../node_modules/@cspell/dict-el/el_GR.trie.gz
 
 dictionaries:
   - geo-gaussian
+  - el
   - en_GB
   - filetypes
   - golang
@@ -101,6 +105,10 @@ overrides:
       - '/\btypes:\s*\[(?:[a-z_]+,\s*)*synchronize(?:,\s*[a-z_]+)*\]/g'
       - '/actions\/(?:upload|download)-artifact\b/g'
       - '/^\s*color\s*:/gm'
+  - filename: '**/*.{css,scss}'
+    includeRegExpList:
+      - comments
+      - content\s*:\s*['"][^'"]*['"]
 # cspell:enable
 
 useGitignore: true
