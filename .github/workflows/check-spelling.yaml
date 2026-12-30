@@ -1,0 +1,34 @@
+name: Check Spelling
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  spelling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Checkout Panini
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .panini-module
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.5.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5.0'
+      - name: Install Panini dependencies
+        working-directory: .panini-module
+        run: bun install --frozen-lockfile
+      - name: Check spelling
+        env:
+          PANINI_ROOT: ${{ github.workspace }}
+        run: .panini-module/node_modules/.bin/tsx .panini-module/src/cli.mts check --root "$PANINI_ROOT"

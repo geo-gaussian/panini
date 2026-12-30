@@ -1,0 +1,14 @@
+# Shared vocabulary for geo-gaussian repositories.
+# Keep project-specific terms in each repository's local dictionary.
+Codeberg
+cspell
+Forgejo
+FreeBSD
+GitHub
+Gutenberg
+Panini
+pnpm
+prettier
+SpecKit
+TypeScript
+WireGuard

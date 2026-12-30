@@ -10,6 +10,59 @@ This repository is a geo-gaussian capability module. Consumer entry points,
 versioning, configuration precedence, and release expectations follow the
 [module conventions](https://github.com/geo-gaussian/.github/blob/main/MODULES.md).
 
+## 📖 Shared Baseline
+
+`config/cspell.yaml` is the shared baseline for spelling checks across
+geo-gaussian repositories. It configures British English, shared technical
+dictionaries, common exclusions, repository-wide identifier rules and a shared
+vocabulary file at `config/dictionaries/geo-gaussian.txt`.
+
+Project-specific words and exceptions belong in a `cspell.config.yaml` file in
+the consumer repository. Panini merges that file after the shared baseline;
+auto-detects `cspell.config.yaml`, `cspell.config.yml`, `.cspell.yaml`,
+`.cspell.yml` and the other standard cSpell names at the repository root; and
+uses the same check implementation for the workflow and local CLI.
+
+Typical project override:
+
+```yaml
+version: '0.2'
+words:
+  - projectterm
+ignorePaths:
+  - testdata/**
+overrides:
+  - filename: README.md
+    ignoreRegExpList:
+      - '/customidentifier/g'
+```
+
+## 🚀 Local Usage
+
+From a Panini checkout, check another repository with:
+
+```sh
+node --import tsx src/cli.mts check --root ../some-repository
+```
+
+An explicit project configuration can be supplied with `--config <path>`
+relative to the checked repository root. Run `node --import tsx src/cli.mts
+--help` for usage details.
+
+## 🎛️ Reusable Workflow
+
+Consumers call the spelling workflow from a workflow job:
+
+```yaml
+jobs:
+  spelling:
+    uses: geo-gaussian/panini/.github/workflows/check-spelling.yaml@v0.1.0
+```
+
+The reusable workflow checks out the exact Panini commit identified by
+`job.workflow_repository` and `job.workflow_sha`, so no separate module ref
+input is needed. Pin an exact Panini release tag in the `uses:` reference.
+
 ## 🛠️ Development
 
 This repository is trialling Bun 1.5 as its package manager while keeping
