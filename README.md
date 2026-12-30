@@ -1,2 +1,11 @@
-# panini
-This repository is the home for tools related with spell checking of the other repositories. It's named after Pāṇini who was an ancient Indian Sanskrit grammarian and linguist.
+# 🪶 Panini
+
+This repository is the home for tools related to spell checking across the
+other repositories. It is named after Pāṇini, the ancient Indian Sanskrit
+grammarian and linguist.
+
+## 🧩 Module Conventions
+
+This repository is a geo-gaussian capability module. Consumer entry points,
+versioning, configuration precedence, and release expectations follow the
+[module conventions](https://github.com/geo-gaussian/.github/blob/main/MODULES.md).
