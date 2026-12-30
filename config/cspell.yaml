@@ -1,0 +1,108 @@
+version: '0.2'
+language: en-GB
+
+files:
+  - '**/*.c'
+  - '**/*.cjs'
+  - '**/*.cpp'
+  - '**/*.cs'
+  - '**/*.go'
+  - '**/*.h'
+  - '**/*.hpp'
+  - '**/*.json'
+  - '**/*.md'
+  - '**/*.mjs'
+  - '**/*.mts'
+  - '**/*.py'
+  - '**/*.sh'
+  - '**/*.tf'
+  - '**/*.toml'
+  - '**/*.ts'
+  - '**/*.txt'
+  - '**/*.yaml'
+  - '**/*.yml'
+
+ignorePaths:
+  - '.gitignore'
+  - '**/.gitignore'
+  - '**/.git/**'
+  - '**/.gutenberg-module/**'
+  - '**/.opencode/**'
+  - '**/.panini-module/**'
+  - '**/.specify/integrations/**'
+  - '**/.specify/scripts/**'
+  - '**/.specify/templates/**'
+  - '**/.specify/workflows/speckit/**'
+  - '**/.venv/**'
+  - '**/.github/skills/**'
+  - '**/__pycache__/**'
+  - '**/bin/**'
+  - '**/bun.lock'
+  - '**/coverage/**'
+  - '**/dist/**'
+  - '**/go.mod'
+  - '**/go.sum'
+  - '**/node_modules/**'
+  - '**/package-lock.json'
+  - '**/pnpm-lock.yaml'
+  - '**/themes/**'
+
+dictionaryDefinitions:
+  - name: geo-gaussian
+    path: dictionaries/geo-gaussian.txt
+    addWords: true
+
+dictionaries:
+  - geo-gaussian
+  - en_GB
+  - filetypes
+  - golang
+  - node
+  - python
+  - softwareTerms
+  - typescript
+
+# cspell:disable
+ignoreRegExpList:
+  - '/speckit-analyze/g'
+
+flagWords:
+  - behavior->behaviour
+  - behaviors->behaviours
+  - organization->organisation
+  - organizations->organisations
+  - organizational->organisational
+  - synchronize->synchronise
+  - synchronized->synchronised
+  - synchronizing->synchronising
+  - normalize->normalise
+  - normalized->normalised
+  - initialize->initialise
+  - initialized->initialised
+  - initialization->initialisation
+  - artifact->artefact
+  - artifacts->artefacts
+  - color->colour
+  - colors->colours
+  - center->centre
+  - centers->centres
+  - analyze->analyse
+  - analyzed->analysed
+  - defense->defence
+  - offense->offence
+overrides:
+  - filename:
+      - '**/.github/workflows/*.yaml'
+      - '**/.github/workflows/*.yml'
+      - '**/.forgejo/workflows/*.yaml'
+      - '**/.forgejo/workflows/*.yml'
+    ignoreRegExpList:
+      - '/\bsynchronize\b/g'
+      - '/\btypes:\s*\[(?:[a-z_]+,\s*)*synchronize(?:,\s*[a-z_]+)*\]/g'
+      - '/actions\/(?:upload|download)-artifact\b/g'
+      - '/^\s*color\s*:/gm'
+# cspell:enable
+
+useGitignore: true
+enableGlobDot: true
+allowCompoundWords: true

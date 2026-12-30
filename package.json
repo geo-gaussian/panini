@@ -9,11 +9,16 @@
 	},
 	"trustedDependencies": [],
 	"scripts": {
-		"lint": "bun run lint:format && bun run lint:types",
+		"lint": "bun run lint:format && bun run lint:spelling && bun run lint:types",
 		"lint:format": "prettier --check \"**/*.{json,md,mjs,mts,ts,yaml,yml}\"",
+		"lint:spelling": "node --import tsx src/cli.mts check",
 		"lint:types": "tsc --noEmit",
-		"test": "node --import tsx --test tests/*.test.mts",
-		"format": "prettier --write \"**/*.{json,md,mjs,mts,ts,yaml,yml}\""
+		"test": "node --import tsx --test --test-timeout=120000 --test-force-exit tests/*.test.mts",
+		"format": "prettier --write \"**/*.{json,md,mjs,mts,ts,yaml,yml}\"",
+		"check": "node --import tsx src/cli.mts check"
+	},
+	"dependencies": {
+		"cspell": "10.7.0"
 	},
 	"devDependencies": {
 		"@types/node": "^26.6.11",
