@@ -18,6 +18,7 @@
 		"check": "node --import tsx src/cli.mts check"
 	},
 	"dependencies": {
+		"@cspell/dict-el": "3.1.11",
 		"cspell": "10.7.0"
 	},
 	"devDependencies": {

@@ -77,7 +77,7 @@ describe('Panini spelling checks', () => {
 		await withFixture(
 			{
 				'README.md':
-					'GitHub TypeScript cspell pnpm prettier SpecKit Gutenberg Panini Codeberg Forgejo FreeBSD WireGuard\n',
+					'GitHub TypeScript cspell pnpm prettier SpecKit Gutenberg Panini Codeberg Forgejo FreeBSD WireGuard\nBare Greek: Καλημέρα κόσμε.\n',
 			},
 			(rootDir) => {
 				const result = runPanini(rootDir);
