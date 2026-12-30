@@ -1,3 +1,8 @@
+# Operating system metadata
+.DS_Store
+desktop.ini
+Thumbs.db
+
 # Logs
 logs
 *.log
