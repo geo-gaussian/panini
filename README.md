@@ -1,4 +1,4 @@
-# 📚 Panini
+# 🪶 Panini
 
 This repository is the home for tools related to spell checking across the
 other repositories. It is named after Pāṇini, the ancient Indian Sanskrit
