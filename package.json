@@ -5,26 +5,25 @@
 	"type": "module",
 	"packageManager": "bun@1.5.0",
 	"engines": {
-		"node": ">=24.0.0"
+		"bun": ">=1.5.0"
 	},
 	"trustedDependencies": [],
 	"scripts": {
-		"lint": "bun run lint:format && bun run lint:spelling && bun run lint:types",
-		"lint:format": "prettier --check \"**/*.{json,md,mjs,mts,ts,yaml,yml}\"",
-		"lint:spelling": "node --import tsx src/cli.mts check",
-		"lint:types": "tsc --noEmit",
-		"test": "node --import tsx --test --test-timeout=120000 --test-force-exit tests/*.test.mts",
-		"format": "prettier --write \"**/*.{json,md,mjs,mts,ts,yaml,yml}\"",
-		"check": "node --import tsx src/cli.mts check"
+		"lint": "bun run lint:format && bun run lint:code && bun run lint:spelling && bun run lint:types",
+		"lint:format": "bun fmt --check \"**/*.{json,md,mjs,mts,ts,yaml,yml}\"",
+		"lint:code": "bun lint --no-script --max-warnings=0",
+		"lint:spelling": "bun src/cli.mts check",
+		"lint:types": "bun check --no-script",
+		"test": "bun test --timeout=120000",
+		"format": "bun fmt \"**/*.{json,md,mjs,mts,ts,yaml,yml}\"",
+		"check": "bun src/cli.mts check"
 	},
 	"dependencies": {
 		"@cspell/dict-el": "3.1.11",
 		"cspell": "10.7.0"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.11",
-		"prettier": "3.10.1",
-		"tsx": "^4.23.15",
-		"typescript": "6.0.3"
+		"@types/bun": "^1.5.0",
+		"@types/node": "^26.6.11"
 	}
 }
