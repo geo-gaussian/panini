@@ -39,15 +39,27 @@ overrides:
 
 ## 🚀 Local Usage
 
-From a Panini checkout, check another repository with:
+Install Bun 1.5.0 and Panini's locked dependencies, then link the package once
+from a Panini checkout:
 
 ```sh
-bun src/cli.mts check --root ../some-repository
+bun install --frozen-lockfile
+bun link
 ```
 
-An explicit project configuration can be supplied with `--config <path>`
-relative to the checked repository root. Run `bun src/cli.mts --help` for usage
-details.
+The package `bin` entry exposes the `panini` command, which can then be run from
+any repository:
+
+```sh
+panini check --root ../some-repository
+```
+
+The command uses Bun and Panini's locked cSpell dependency and shares the same
+CLI, configuration merging and exit codes as the reusable workflow. An explicit
+project configuration can be supplied with `--config <path>` relative to the
+checked repository root. Run `panini check --help` for usage details. The
+command can also be invoked directly from a checkout with
+`bun src/cli.mts check --root ../some-repository`.
 
 ## 🎛️ Reusable Workflow
 
@@ -56,7 +68,7 @@ Consumers call the spelling workflow from a workflow job:
 ```yaml
 jobs:
   spelling:
-    uses: geo-gaussian/panini/.github/workflows/check-spelling.yaml@v0.1.0
+    uses: geo-gaussian/panini/.github/workflows/check-spelling.yaml@v0.2.0
 ```
 
 The reusable workflow checks out the exact Panini commit identified by
