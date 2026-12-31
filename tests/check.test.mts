@@ -154,4 +154,18 @@ describe('Panini spelling checks', () => {
 		const result = runPanini(moduleRoot);
 		assert.equal(result.status, 0, result.output);
 	});
+
+	test('runs the installed executable from a separate fixture repository', async () => {
+		await withFixture({ 'README.md': 'Valid British English behaviour and organisation.\n' }, (rootDir) => {
+			const result = spawnSync(cliPath, ['check', '--root', rootDir], {
+				cwd: rootDir,
+				encoding: 'utf8',
+				env: {
+					...process.env,
+					PATH: `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH ?? ''}`,
+				},
+			});
+			assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+		});
+	});
 });
