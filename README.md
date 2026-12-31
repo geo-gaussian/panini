@@ -37,6 +37,33 @@ overrides:
       - '/customidentifier/g'
 ```
 
+A repository-specific terms dictionary is declared in the same project
+configuration, for example:
+
+```yaml
+version: '0.2'
+dictionaryDefinitions:
+  - name: project-terms
+    path: .cspell/project-terms.txt
+    addWords: true
+dictionaries:
+  - project-terms
+```
+
+## 🎛️ Configuration Precedence and Suppressions
+
+Panini applies configuration in this order:
+
+1. the shared baseline shipped with the pinned Panini release;
+2. the repository configuration found by auto-detection or passed with
+   `--config`;
+3. invocation options such as `--root` and positional file patterns.
+
+Keep shared vocabulary in Panini and project-specific terms in the consumer
+repository. Use `ignorePaths` for generated or ignored files, `overrides` for
+scoped ignore expressions and inline cspell comments for narrow one-off
+suppressions.
+
 ## 🚀 Local Usage
 
 Install Bun 1.5.0 and Panini's locked dependencies, then link the package once
@@ -68,12 +95,22 @@ Consumers call the spelling workflow from a workflow job:
 ```yaml
 jobs:
   spelling:
-    uses: geo-gaussian/panini/.github/workflows/check-spelling.yaml@v0.2.0
+    uses: geo-gaussian/panini/.github/workflows/check-spelling.yaml@v0.3.0
 ```
 
 The reusable workflow checks out the exact Panini commit identified by
 `job.workflow_repository` and `job.workflow_sha`, so no separate module ref
-input is needed. Pin an exact Panini release tag in the `uses:` reference.
+input is needed. Pin an exact Panini release tag in the `uses:` reference. This
+repository is public, so the workflow can be called from both public and
+private consumer repositories.
+
+## 🧪 Prose and Grammar Checks
+
+`panini check` and the shared baseline intentionally cover spelling only.
+Grammar, style or prose tools can be noisy and must not be added to the default
+baseline. A future prose checker belongs in an explicit opt-in entry point that
+reuses Panini's `--root` convention, configuration precedence and exit-code
+behaviour; repositories that only want spelling remain unaffected.
 
 ## 🛠️ Development
 

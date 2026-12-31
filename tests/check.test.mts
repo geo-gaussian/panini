@@ -134,6 +134,79 @@ describe('Panini spelling checks', () => {
 		);
 	});
 
+	test('accepts a repository-specific terms dictionary', async () => {
+		await withFixture(
+			{
+				'README.md': 'This mentions flurbword.\n',
+				'.cspell/project-terms.txt': 'flurbword\n',
+				'cspell.config.yaml': [
+					"version: '0.2'",
+					'dictionaryDefinitions:',
+					'  - name: project-terms',
+					'    path: .cspell/project-terms.txt',
+					'    addWords: true',
+					'dictionaries:',
+					'  - project-terms',
+					'',
+				].join('\n'),
+			},
+			(rootDir) => {
+				const result = runPanini(rootDir);
+				assert.equal(result.status, 0, result.output);
+			},
+		);
+	});
+
+	test('keeps the shared baseline when merging project configuration', async () => {
+		await withFixture(
+			{
+				'README.md': 'This mentions flurbword and behavior.\n',
+				'cspell.config.yaml': ["version: '0.2'", 'words:', '  - flurbword', ''].join('\n'),
+			},
+			(rootDir) => {
+				const result = runPanini(rootDir);
+				assert.equal(result.status, 1, result.output);
+				assert.match(result.output, /behavior|behaviour/);
+			},
+		);
+	});
+
+	test('supports an explicit project configuration path', async () => {
+		await withFixture(
+			{
+				'README.md': 'This mentions flurbword.\n',
+				'config/project.yaml': ["version: '0.2'", 'words:', '  - flurbword', ''].join('\n'),
+			},
+			(rootDir) => {
+				const result = runPanini(rootDir, ['--config', 'config/project.yaml']);
+				assert.equal(result.status, 0, result.output);
+			},
+		);
+	});
+
+	test('limits checks to positional patterns', async () => {
+		await withFixture(
+			{
+				'README.md': 'Valid British English behaviour.\n',
+				'notes/bad.md': 'This contains a mispeling.\n',
+			},
+			(rootDir) => {
+				const focused = runPanini(rootDir, ['README.md']);
+				assert.equal(focused.status, 0, focused.output);
+				const full = runPanini(rootDir);
+				assert.equal(full.status, 1, full.output);
+				assert.match(full.output, /mispeling/);
+			},
+		);
+	});
+
+	test('honours inline suppressions in a file', async () => {
+		await withFixture({ 'README.md': '<!-- cspell:ignore mispeling -->\nThis contains a mispeling.\n' }, (rootDir) => {
+			const result = runPanini(rootDir);
+			assert.equal(result.status, 0, result.output);
+		});
+	});
+
 	test('fails on an unknown word', async () => {
 		await withFixture({ 'README.md': 'This contains a mispeling.\n' }, (rootDir) => {
 			const result = runPanini(rootDir);
