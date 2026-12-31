@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, test } from 'node:test';
+import { describe, test } from 'bun:test';
 import { fileURLToPath } from 'node:url';
 
 const moduleRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,11 +17,10 @@ interface CommandResult {
 }
 
 function runPanini(rootDir: string, args: string[] = []): CommandResult {
-	const result = spawnSync(
-		process.execPath,
-		['--import', 'tsx', cliPath, 'check', '--root', rootDir, ...args],
-		{ cwd: moduleRoot, encoding: 'utf8' },
-	);
+	const result = spawnSync(process.execPath, [cliPath, 'check', '--root', rootDir, ...args], {
+		cwd: moduleRoot,
+		encoding: 'utf8',
+	});
 	return {
 		status: result.status,
 		output: `${result.stdout}${result.stderr}`,
@@ -49,8 +48,7 @@ describe('Panini spelling checks', () => {
 	test('accepts British English prose', async () => {
 		await withFixture(
 			{
-				'README.md':
-					'This document explains behaviour, organisation, colour, centre, artefacts and initialisation.\n',
+				'README.md': 'This document explains behaviour, organisation, colour, centre, artefacts and initialisation.\n',
 			},
 			(rootDir) => {
 				const result = runPanini(rootDir);

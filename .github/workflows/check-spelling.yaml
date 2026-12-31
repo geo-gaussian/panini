@@ -19,9 +19,6 @@ jobs:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: .panini-module
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26.5.0'
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.5.0'
@@ -31,4 +28,4 @@ jobs:
       - name: Check spelling
         env:
           PANINI_ROOT: ${{ github.workspace }}
-        run: .panini-module/node_modules/.bin/tsx .panini-module/src/cli.mts check --root "$PANINI_ROOT"
+        run: bun .panini-module/src/cli.mts check --root "$PANINI_ROOT"

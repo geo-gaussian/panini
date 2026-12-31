@@ -42,12 +42,12 @@ overrides:
 From a Panini checkout, check another repository with:
 
 ```sh
-node --import tsx src/cli.mts check --root ../some-repository
+bun src/cli.mts check --root ../some-repository
 ```
 
 An explicit project configuration can be supplied with `--config <path>`
-relative to the checked repository root. Run `node --import tsx src/cli.mts
---help` for usage details.
+relative to the checked repository root. Run `bun src/cli.mts --help` for usage
+details.
 
 ## 🎛️ Reusable Workflow
 
@@ -65,18 +65,20 @@ input is needed. Pin an exact Panini release tag in the `uses:` reference.
 
 ## 🛠️ Development
 
-This repository is trialling Bun 1.5 as its package manager while keeping
-Node.js as the runtime. Dependency lifecycle scripts are disabled by
-`trustedDependencies: []` in `package.json` and `install.ignoreScripts` in
-`bunfig.toml`.
+This repository uses Bun 1.5 as its package manager and runtime. Dependency
+lifecycle scripts are disabled by `trustedDependencies: []` in `package.json`
+and `install.ignoreScripts` in `bunfig.toml`.
 
-Install Node.js 24 or later and Bun 1.5.0, then run:
+Install Bun 1.5.0, then run:
 
 ```sh
 bun install --frozen-lockfile
 bun run lint
 bun run test
 ```
+
+`bun run lint` runs the Bun formatter check, the built-in code linter,
+Panini's spelling check and `bun check --no-script` for type checking.
 
 Run `bun pm untrusted` to inspect dependency lifecycle scripts blocked during
 installation.
