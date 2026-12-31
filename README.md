@@ -9,6 +9,8 @@ grammarian and linguist.
 This repository is a geo-gaussian capability module. Consumer entry points,
 versioning, configuration precedence, and release expectations follow the
 [module conventions](https://github.com/geo-gaussian/.github/blob/main/MODULES.md).
+Module principles are recorded in the
+[constitution](./.specify/memory/constitution.md).
 
 ## 📖 Shared Baseline
 
