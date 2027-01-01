@@ -1,0 +1,32 @@
+name: Check spelling with Panini
+description: Check consumer repository spelling with the shared geo-gaussian Panini baseline.
+
+inputs:
+  root:
+    description: Repository root to check, relative to the GitHub workspace.
+    required: false
+    default: '.'
+  config:
+    description: Optional project configuration path relative to the repository root.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.5.0'
+    - name: Install Panini dependencies
+      shell: sh
+      working-directory: ${{ github.action_path }}/../..
+      run: bun install --frozen-lockfile
+    - name: Check spelling
+      shell: sh
+      working-directory: ${{ github.workspace }}
+      env:
+        PANINI_MODULE_ROOT: ${{ github.action_path }}/../..
+        PANINI_ROOT: ${{ inputs.root }}
+        PANINI_CONFIG: ${{ inputs.config }}
+      run: bun "$PANINI_MODULE_ROOT/src/cli.mts" check --root "$PANINI_ROOT" --config "$PANINI_CONFIG"

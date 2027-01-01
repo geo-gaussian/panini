@@ -90,9 +90,32 @@ checked repository root. Run `panini check --help` for usage details. The
 command can also be invoked directly from a checkout with
 `bun src/cli.mts check --root ../some-repository`.
 
-## 🎛️ Reusable Workflow
+## 🎬 Composite Action
 
-Consumers call the spelling workflow from a workflow job:
+The step-level composite action is the preferred CI entry point. Check out the
+consumer repository first, then call the action in an existing job:
+
+```yaml
+steps:
+  - uses: actions/checkout@v7
+  - uses: geo-gaussian/panini/actions/spell-check@v0.4.0
+    with:
+      root: .
+      config: cspell.config.yaml
+```
+
+`root` defaults to `.` relative to the GitHub workspace and `config` is optional;
+when omitted, project configuration is auto-detected. The action sets up Bun,
+installs Panini's pinned dependencies from the action release and runs the same
+local CLI implementation and exit codes. It does not require a separate Panini
+checkout. Pin an exact Panini release tag in the `uses:` reference. This
+repository is public, so the action can be called from both public and private
+consumer repositories.
+
+## 🎛️ Reusable Workflow Compatibility
+
+The reusable workflow remains available as a job-level compatibility entry
+point:
 
 ```yaml
 jobs:
@@ -102,9 +125,10 @@ jobs:
 
 The reusable workflow checks out the exact Panini commit identified by
 `job.workflow_repository` and `job.workflow_sha`, so no separate module ref
-input is needed. Pin an exact Panini release tag in the `uses:` reference. This
-repository is public, so the workflow can be called from both public and
-private consumer repositories.
+input is needed. Pin an exact Panini release tag in the `uses:` reference.
+Consumers migrating to the step-level action should add a repository checkout
+step and replace the job-level `uses:` with the action step; both entry points
+share the same CLI implementation.
 
 ## 🧪 Prose and Grammar Checks
 
@@ -130,6 +154,8 @@ bun run test
 
 `bun run lint` runs the Bun formatter check, the built-in code linter,
 Panini's spelling check and `bun check --no-script` for type checking.
+`bun run validate:actions` validates the composite action manifest and
+exercises its command path; the full test suite includes the same checks.
 
 Run `bun pm untrusted` to inspect dependency lifecycle scripts blocked during
 installation.
