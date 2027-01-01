@@ -1,0 +1,6 @@
+on:
+  pull_request:
+    types: [opened, synchronize]
+    types2: [synchronize]
+color: red
+# actions/upload-artifact

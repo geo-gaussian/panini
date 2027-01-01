@@ -1,38 +1,16 @@
 // cspell:disable
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'bun:test';
-import {
-	loadPaniniConfiguration,
-	materialiseCspellConfig,
-	PANINI_CONFIG_FILE,
-	parsePaniniConfig,
-	readYamlFile,
-} from '../src/config.mjs';
-
-async function withFixture(
-	files: Record<string, string>,
-	run: (rootDir: string) => Promise<void> | void,
-): Promise<void> {
-	const rootDir = await mkdtemp(path.join(os.tmpdir(), 'panini-config-'));
-	try {
-		for (const [relativePath, content] of Object.entries(files)) {
-			const target = path.join(rootDir, relativePath);
-			await mkdir(path.dirname(target), { recursive: true });
-			await writeFile(target, content);
-		}
-		await run(rootDir);
-	} finally {
-		await rm(rootDir, { recursive: true, force: true });
-	}
-}
+import { loadPaniniConfiguration, materialiseCspellConfig, parsePaniniConfig, readYamlFile } from '../src/config.mjs';
+import { copyFixtureFile, withFixtureDirectory } from './fixtures.mjs';
 
 describe('Panini configuration parsing', () => {
 	test('reads YAML files and reports read and parse failures', async () => {
-		await withFixture({ 'config.yaml': 'spell-overrides:\n  words: []\n' }, async (rootDir) => {
+		await withFixtureDirectory('config/read-yaml', async (rootDir) => {
 			assert.deepEqual(readYamlFile(path.join(rootDir, 'config.yaml'), 'config.yaml'), {
 				'spell-overrides': { words: [] },
 			});
@@ -41,7 +19,6 @@ describe('Panini configuration parsing', () => {
 				() => readYamlFile(path.join(rootDir, 'missing.yaml'), 'missing.yaml'),
 				/Cannot read missing\.yaml/,
 			);
-			await writeFile(path.join(rootDir, 'invalid.yaml'), 'spell-overrides: [unclosed\n');
 			assert.throws(
 				() => readYamlFile(path.join(rootDir, 'invalid.yaml'), 'invalid.yaml'),
 				/Invalid YAML in invalid\.yaml/,
@@ -50,88 +27,82 @@ describe('Panini configuration parsing', () => {
 	});
 
 	test('validates root keys, settings and spell overrides', async () => {
-		await withFixture(
-			{
-				'.panini/biology.txt': 'biologyterm\n',
-				'.panini/chemistry.txt': 'chemistryterm\n',
-			},
-			(rootDir) => {
-				assert.deepEqual(parsePaniniConfig({}, 'document', rootDir), {
-					settings: {},
-					spellOverrides: { words: [], dictionaries: {}, ignorePaths: [], ignorePatterns: [] },
-				});
-				assert.deepEqual(parsePaniniConfig({ settings: {} }, 'document', rootDir), {
-					settings: {},
-					spellOverrides: { words: [], dictionaries: {}, ignorePaths: [], ignorePatterns: [] },
-				});
-				const parsed = parsePaniniConfig(
-					{
-						'spell-overrides': {
-							words: ['one', 'two'],
-							'ignore-paths': ['ignored/**'],
-							'ignore-patterns': ['/pattern/g'],
-							dictionaries: {
-								biology: '.panini/biology.txt',
-								chemistry: './.panini/chemistry.txt',
-							},
+		await withFixtureDirectory('config/dictionaries', (rootDir) => {
+			assert.deepEqual(parsePaniniConfig({}, 'document', rootDir), {
+				settings: {},
+				spellOverrides: { words: [], dictionaries: {}, ignorePaths: [], ignorePatterns: [] },
+			});
+			assert.deepEqual(parsePaniniConfig({ settings: {} }, 'document', rootDir), {
+				settings: {},
+				spellOverrides: { words: [], dictionaries: {}, ignorePaths: [], ignorePatterns: [] },
+			});
+			const parsed = parsePaniniConfig(
+				{
+					'spell-overrides': {
+						words: ['one', 'two'],
+						'ignore-paths': ['ignored/**'],
+						'ignore-patterns': ['/pattern/g'],
+						dictionaries: {
+							biology: '.panini/biology.txt',
+							chemistry: './.panini/chemistry.txt',
 						},
 					},
-					'document',
-					rootDir,
-				);
-				assert.deepEqual(parsed.spellOverrides, {
-					words: ['one', 'two'],
-					dictionaries: {
-						biology: '.panini/biology.txt',
-						chemistry: '.panini/chemistry.txt',
-					},
-					ignorePaths: ['ignored/**'],
-					ignorePatterns: ['/pattern/g'],
-				});
+				},
+				'document',
+				rootDir,
+			);
+			assert.deepEqual(parsed.spellOverrides, {
+				words: ['one', 'two'],
+				dictionaries: {
+					biology: '.panini/biology.txt',
+					chemistry: '.panini/chemistry.txt',
+				},
+				ignorePaths: ['ignored/**'],
+				ignorePatterns: ['/pattern/g'],
+			});
 
-				assert.throws(() => parsePaniniConfig([], 'document', rootDir), /expected a mapping/);
+			assert.throws(() => parsePaniniConfig([], 'document', rootDir), /expected a mapping/);
+			assert.throws(
+				() => parsePaniniConfig({ version: '0.2' }, 'document', rootDir),
+				/Unsupported Panini configuration key in document: version/,
+			);
+			assert.throws(() => parsePaniniConfig({ settings: [] }, 'document', rootDir), /Invalid "settings" in document/);
+			assert.throws(
+				() => parsePaniniConfig({ settings: { unknown: true } }, 'document', rootDir),
+				/Unsupported Panini setting in document: unknown/,
+			);
+			assert.throws(
+				() => parsePaniniConfig({ 'spell-overrides': [] }, 'document', rootDir),
+				/Invalid "spell-overrides" in document/,
+			);
+			assert.throws(
+				() => parsePaniniConfig({ 'spell-overrides': { unknown: [] } }, 'document', rootDir),
+				/Unsupported spell override in document: unknown/,
+			);
+			for (const field of ['words', 'ignore-paths', 'ignore-patterns']) {
 				assert.throws(
-					() => parsePaniniConfig({ version: '0.2' }, 'document', rootDir),
-					/Unsupported Panini configuration key in document: version/,
-				);
-				assert.throws(() => parsePaniniConfig({ settings: [] }, 'document', rootDir), /Invalid "settings" in document/);
-				assert.throws(
-					() => parsePaniniConfig({ settings: { unknown: true } }, 'document', rootDir),
-					/Unsupported Panini setting in document: unknown/,
+					() => parsePaniniConfig({ 'spell-overrides': { [field]: 'value' } }, 'document', rootDir),
+					new RegExp(`Invalid "${field}" in document`),
 				);
 				assert.throws(
-					() => parsePaniniConfig({ 'spell-overrides': [] }, 'document', rootDir),
-					/Invalid "spell-overrides" in document/,
+					() => parsePaniniConfig({ 'spell-overrides': { [field]: [''] } }, 'document', rootDir),
+					new RegExp(`Invalid "${field}" in document`),
 				);
+			}
+			for (const invalidPattern of ['/absolute/**', 'a\\b', '..', 'a/../b', '.']) {
 				assert.throws(
-					() => parsePaniniConfig({ 'spell-overrides': { unknown: [] } }, 'document', rootDir),
-					/Unsupported spell override in document: unknown/,
+					() => parsePaniniConfig({ 'spell-overrides': { 'ignore-paths': [invalidPattern] } }, 'document', rootDir),
+					/Invalid "ignore-paths" in document/,
 				);
-				for (const field of ['words', 'ignore-paths', 'ignore-patterns']) {
-					assert.throws(
-						() => parsePaniniConfig({ 'spell-overrides': { [field]: 'value' } }, 'document', rootDir),
-						new RegExp(`Invalid "${field}" in document`),
-					);
-					assert.throws(
-						() => parsePaniniConfig({ 'spell-overrides': { [field]: [''] } }, 'document', rootDir),
-						new RegExp(`Invalid "${field}" in document`),
-					);
-				}
-				for (const invalidPattern of ['/absolute/**', 'a\\b', '..', 'a/../b', '.']) {
-					assert.throws(
-						() => parsePaniniConfig({ 'spell-overrides': { 'ignore-paths': [invalidPattern] } }, 'document', rootDir),
-						/Invalid "ignore-paths" in document/,
-					);
-				}
-			},
-		);
+			}
+		});
 	});
 
 	test('validates dictionary definitions and repository path boundaries', async () => {
 		const outerDir = await mkdtemp(path.join(os.tmpdir(), 'panini-config-outer-'));
 		try {
-			await writeFile(path.join(outerDir, 'outside.txt'), 'outside\n');
-			await withFixture({ '.panini/terms.txt': 'term\n' }, async (rootDir) => {
+			copyFixtureFile(outerDir, 'config/outside.txt', 'outside.txt');
+			await withFixtureDirectory('config/dictionaries', async (rootDir) => {
 				assert.throws(
 					() => parsePaniniConfig({ 'spell-overrides': { dictionaries: [] } }, 'document', rootDir),
 					/Invalid "dictionaries" in document/,
@@ -165,7 +136,6 @@ describe('Panini configuration parsing', () => {
 						),
 					/dictionary file for terms not found/,
 				);
-				await mkdir(path.join(rootDir, '.panini', 'directory.txt'), { recursive: true });
 				assert.throws(
 					() =>
 						parsePaniniConfig(
@@ -194,145 +164,74 @@ describe('Panini configuration parsing', () => {
 
 describe('Panini configuration loading and merging', () => {
 	test('loads auto-detected panini.yaml and explicit configuration files', async () => {
-		await withFixture({}, (rootDir) => {
+		await withFixtureDirectory('config/dictionaries', (rootDir) => {
 			assert.deepEqual(loadPaniniConfiguration(rootDir), {
 				settings: {},
 				spellOverrides: { words: [], dictionaries: {}, ignorePaths: [], ignorePatterns: [] },
 			});
 		});
-		await withFixture(
-			{
-				[PANINI_CONFIG_FILE]: [
-					'spell-overrides:',
-					'  words:',
-					'    - alphaterm',
-					'    - alphaterm',
-					'  ignore-paths:',
-					'    - ignored/**',
-					'    - ignored/**',
-					'  ignore-patterns:',
-					'    - "/one/g"',
-					'    - "/one/g"',
-					'  dictionaries:',
-					'    biology: .panini/biology.txt',
-					'',
-				].join('\n'),
-				'.panini/biology.txt': 'biologyterm\n',
-				'config/extra.yaml': ['spell-overrides:', '  words:', '    - betaterm', ''].join('\n'),
-			},
-			(rootDir) => {
-				const loaded = loadPaniniConfiguration(rootDir);
-				assert.deepEqual(loaded.spellOverrides, {
-					words: ['alphaterm'],
-					dictionaries: { biology: '.panini/biology.txt' },
-					ignorePaths: ['ignored/**'],
-					ignorePatterns: ['/one/g'],
-				});
-				assert.deepEqual(loaded.overlay, {
-					words: ['alphaterm'],
-					ignoreRegExpList: ['/one/g'],
-					dictionaryDefinitions: [
-						{
-							name: 'panini-project-biology',
-							path: path.join(rootDir, '.panini/biology.txt'),
-							addWords: false,
-						},
-					],
-					dictionaries: ['panini-project-biology'],
-				});
+		await withFixtureDirectory('config/load', (rootDir) => {
+			const loaded = loadPaniniConfiguration(rootDir);
+			assert.deepEqual(loaded.spellOverrides, {
+				words: ['alphaterm'],
+				dictionaries: { biology: '.panini/biology.txt' },
+				ignorePaths: ['ignored/**'],
+				ignorePatterns: ['/one/g'],
+			});
+			assert.deepEqual(loaded.overlay, {
+				words: ['alphaterm'],
+				ignoreRegExpList: ['/one/g'],
+				dictionaryDefinitions: [
+					{
+						name: 'panini-project-biology',
+						path: path.join(rootDir, '.panini/biology.txt'),
+						addWords: false,
+					},
+				],
+				dictionaries: ['panini-project-biology'],
+			});
 
-				const explicit = loadPaniniConfiguration(rootDir, 'config/extra.yaml');
-				assert.deepEqual(explicit.spellOverrides.words, ['betaterm']);
-				assert.deepEqual(explicit.overlay, { words: ['betaterm'] });
-				assert.throws(
-					() => loadPaniniConfiguration(rootDir, '../outside.yaml'),
-					/path must stay inside the repository/,
-				);
-				assert.throws(() => loadPaniniConfiguration(rootDir, 'missing.yaml'), /Panini configuration file not found/);
-			},
-		);
+			const explicit = loadPaniniConfiguration(rootDir, 'config/extra.yaml');
+			assert.deepEqual(explicit.spellOverrides.words, ['betaterm']);
+			assert.deepEqual(explicit.overlay, { words: ['betaterm'] });
+			assert.throws(() => loadPaniniConfiguration(rootDir, '../outside.yaml'), /path must stay inside the repository/);
+			assert.throws(() => loadPaniniConfiguration(rootDir, 'missing.yaml'), /Panini configuration file not found/);
+		});
 	});
 
 	test('validates project.yaml declarations and applies declared precedence', async () => {
-		await withFixture({}, async (rootDir) => {
-			for (const [content, pattern] of [
-				['- item\n', /Invalid project\.yaml: expected a mapping/],
-				['modules: []\n', /"modules" must be a mapping/],
-				['modules:\n  panini: []\n', /"modules\.panini" must be a mapping/],
-				['modules:\n  panini:\n    configuration: []\n', /"modules\.panini\.configuration" must be a mapping/],
-				[
-					'modules:\n  panini:\n    configuration:\n      unknown: true\n',
-					/Unsupported Panini configuration key in project\.yaml: unknown/,
-				],
-				['modules:\n  panini:\n    configuration:\n      files: value\n', /Invalid "files" in project\.yaml/],
-				['modules:\n  panini:\n    configuration:\n      files:\n        - 1\n', /Invalid "files" in project\.yaml/],
-			] as const) {
-				await writeFile(path.join(rootDir, 'project.yaml'), content);
+		const invalidProjects: Array<[string, RegExp]> = [
+			['not-mapping.yaml', /Invalid project\.yaml: expected a mapping/],
+			['modules-list.yaml', /"modules" must be a mapping/],
+			['panini-list.yaml', /"modules\.panini" must be a mapping/],
+			['configuration-list.yaml', /"modules\.panini\.configuration" must be a mapping/],
+			['unknown-config-key.yaml', /Unsupported Panini configuration key in project\.yaml: unknown/],
+			['files-scalar.yaml', /Invalid "files" in project\.yaml/],
+			['files-number.yaml', /Invalid "files" in project\.yaml/],
+			['invalid-yaml.yaml', /Invalid YAML in project\.yaml/],
+		];
+		await withFixtureDirectory('config/dictionaries', async (rootDir) => {
+			for (const [fixtureName, pattern] of invalidProjects) {
+				copyFixtureFile(rootDir, `config/invalid-project/${fixtureName}`, 'project.yaml');
 				assert.throws(() => loadPaniniConfiguration(rootDir), pattern);
 			}
 		});
-		await withFixture(
-			{
-				'project.yaml': [
-					'schema-version: 1',
-					'modules:',
-					'  panini:',
-					'    version: v0.5.0',
-					'    configuration:',
-					'      files:',
-					'        - config/panini.yaml',
-					'      settings: {}',
-					'      spell-overrides:',
-					'        words:',
-					'          - inlineterm',
-					'        dictionaries:',
-					'          chemistry: .panini/chemistry.txt',
-					'',
-				].join('\n'),
-				'config/panini.yaml': [
-					'spell-overrides:',
-					'  words:',
-					'    - fileterm',
-					'    - inlineterm',
-					'  dictionaries:',
-					'    biology: .panini/biology.txt',
-					'    chemistry: .panini/biology.txt',
-					'',
-				].join('\n'),
-				'common.yaml': ['spell-overrides:', '  words:', '    - explicitterm', ''].join('\n'),
-				'panini.yaml': ['spell-overrides:', '  words:', '    - ignoredterm', ''].join('\n'),
-				'.panini/biology.txt': 'biologyterm\n',
-				'.panini/chemistry.txt': 'chemistryterm\n',
-			},
-			(rootDir) => {
-				const loaded = loadPaniniConfiguration(rootDir);
-				assert.deepEqual(loaded.spellOverrides.words, ['fileterm', 'inlineterm']);
-				assert.deepEqual(loaded.spellOverrides.dictionaries, {
-					biology: '.panini/biology.txt',
-					chemistry: '.panini/chemistry.txt',
-				});
-				const explicit = loadPaniniConfiguration(rootDir, 'common.yaml');
-				assert.deepEqual(explicit.spellOverrides.words, ['fileterm', 'inlineterm', 'explicitterm']);
-			},
-		);
-		await withFixture(
-			{
-				'project.yaml': 'modules:\n  panini:\n    version: v0.5.0\n',
-				'panini.yaml': 'spell-overrides:\n  words:\n    - detectedterm\n',
-			},
-			(rootDir) => {
-				assert.deepEqual(loadPaniniConfiguration(rootDir).spellOverrides.words, ['detectedterm']);
-			},
-		);
-		await withFixture(
-			{
-				'project.yaml': 'schema-version: 1\n',
-				'panini.yaml': 'spell-overrides:\n  words:\n    - detectedterm\n',
-			},
-			(rootDir) => {
-				assert.deepEqual(loadPaniniConfiguration(rootDir).spellOverrides.words, ['detectedterm']);
-			},
-		);
+		await withFixtureDirectory('config/project-declaration', (rootDir) => {
+			const loaded = loadPaniniConfiguration(rootDir);
+			assert.deepEqual(loaded.spellOverrides.words, ['fileterm', 'inlineterm']);
+			assert.deepEqual(loaded.spellOverrides.dictionaries, {
+				biology: '.panini/biology.txt',
+				chemistry: '.panini/chemistry.txt',
+			});
+			const explicit = loadPaniniConfiguration(rootDir, 'common.yaml');
+			assert.deepEqual(explicit.spellOverrides.words, ['fileterm', 'inlineterm', 'explicitterm']);
+		});
+		await withFixtureDirectory('config/project-module-only', (rootDir) => {
+			assert.deepEqual(loadPaniniConfiguration(rootDir).spellOverrides.words, ['detectedterm']);
+		});
+		await withFixtureDirectory('config/project-no-modules', (rootDir) => {
+			assert.deepEqual(loadPaniniConfiguration(rootDir).spellOverrides.words, ['detectedterm']);
+		});
 	});
 
 	test('materialises and cleans up temporary checker configuration', async () => {

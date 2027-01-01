@@ -1,0 +1,1 @@
+Valid British English text.

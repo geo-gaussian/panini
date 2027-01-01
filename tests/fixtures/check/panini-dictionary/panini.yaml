@@ -1,0 +1,3 @@
+spell-overrides:
+  dictionaries:
+    project-terms: .panini/project-terms.txt

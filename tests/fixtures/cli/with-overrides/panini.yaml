@@ -1,0 +1,5 @@
+spell-overrides:
+  words:
+    - flurbword
+  ignore-paths:
+    - ignored/**
