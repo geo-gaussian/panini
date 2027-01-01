@@ -160,6 +160,7 @@ Install Bun 1.5.0, then run:
 bun install --frozen-lockfile
 bun run lint
 bun run test
+bun run test:coverage
 ```
 
 `bun run lint` runs the Bun formatter check, the built-in code linter,
