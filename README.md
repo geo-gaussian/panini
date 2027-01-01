@@ -130,6 +130,16 @@ Consumers migrating to the step-level action should add a repository checkout
 step and replace the job-level `uses:` with the action step; both entry points
 share the same CLI implementation.
 
+## 🧑‍🏫 Agent Skills
+
+Panini publishes professor-style skills from `skills/<skill-name>/SKILL.md`
+following the shared [module conventions](https://github.com/geo-gaussian/.github/blob/main/MODULES.md#-agent-skills).
+The initial British English and Latin American Spanish skills are tracked in
+[PAN-016](https://github.com/geo-gaussian/panini/issues/16). Consumer skills
+install under `.agents/skills/panini-<skill-name>/`. The two language profiles
+are mutually exclusive unless a consumer explicitly declares bilingual or
+multilingual requirements and requests both.
+
 ## 🧪 Prose and Grammar Checks
 
 `panini check` and the shared baseline intentionally cover spelling only.
