@@ -29,6 +29,7 @@ ignorePaths:
   - '**/.gutenberg-module/**'
   - '**/.opencode/**'
   - '**/.panini-module/**'
+  - '**/.panini/**'
   - '**/.specify/integrations/**'
   - '**/.specify/scripts/**'
   - '**/.specify/templates/**'

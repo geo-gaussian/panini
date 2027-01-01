@@ -7,7 +7,7 @@ inputs:
     required: false
     default: '.'
   config:
-    description: Optional project configuration path relative to the repository root.
+    description: Optional Panini configuration path relative to the repository root.
     required: false
     default: ''
 

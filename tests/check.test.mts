@@ -84,11 +84,12 @@ describe('Panini spelling checks', () => {
 		);
 	});
 
-	test('applies shared exclusions and workflow identifier overrides', async () => {
+	test('applies shared exclusions, workflow overrides and ignores .panini data', async () => {
 		await withFixture(
 			{
 				'node_modules/ignored.md': 'mispeling\n',
 				'.specify/scripts/ignored.md': 'mispeling\n',
+				'.panini/notes.md': 'mispeling\n',
 				'themes/token.json': '{ "mispeling": true }\n',
 				'.gitignore': '# mispeling comment\n',
 				'.github/workflows/ci.yaml':
@@ -101,27 +102,27 @@ describe('Panini spelling checks', () => {
 		);
 	});
 
-	test('lets project configuration add vocabulary and ignores', async () => {
-		const files = {
-			'README.md': 'This mentions flurbword and customterm.\n',
-			'ignored/notes.md': 'mispeling inside ignored notes.\n',
-			'cspell.config.yaml': [
-				"version: '0.2'",
-				'words:',
-				'  - flurbword',
-				'ignorePaths:',
-				'  - ignored/**',
-				'overrides:',
-				'  - filename: README.md',
-				'    ignoreRegExpList:',
-				"      - '/customterm/g'",
-				'',
-			].join('\n'),
-		};
-		await withFixture(files, (rootDir) => {
-			const result = runPanini(rootDir);
-			assert.equal(result.status, 0, result.output);
-		});
+	test('lets panini.yaml add words, ignore paths and ignore patterns', async () => {
+		await withFixture(
+			{
+				'README.md': 'This mentions flurbword and customterm.\n',
+				'ignored/notes.md': 'mispeling inside ignored notes.\n',
+				'panini.yaml': [
+					'spell-overrides:',
+					'  words:',
+					'    - flurbword',
+					'  ignore-paths:',
+					'    - ignored/**',
+					'  ignore-patterns:',
+					"    - '/customterm/g'",
+					'',
+				].join('\n'),
+			},
+			(rootDir) => {
+				const result = runPanini(rootDir);
+				assert.equal(result.status, 0, result.output);
+			},
+		);
 		await withFixture(
 			{
 				'README.md': 'This mentions flurbword.\n',
@@ -134,21 +135,68 @@ describe('Panini spelling checks', () => {
 		);
 	});
 
-	test('accepts a repository-specific terms dictionary', async () => {
+	test('loads declared files and inline configuration from project.yaml', async () => {
+		await withFixture(
+			{
+				'README.md': 'This mentions fileterm and inlineterm and customterm.\n',
+				'ignored/notes.md': 'mispeling inside ignored notes.\n',
+				'project.yaml': [
+					'schema-version: 1',
+					'modules:',
+					'  panini:',
+					'    version: v0.5.0',
+					'    configuration:',
+					'      files:',
+					'        - config/panini.yaml',
+					'      spell-overrides:',
+					'        words:',
+					'          - inlineterm',
+					'        ignore-paths:',
+					'          - ignored/**',
+					'        ignore-patterns:',
+					"          - '/customterm/g'",
+					'',
+				].join('\n'),
+				'config/panini.yaml': ['spell-overrides:', '  words:', '    - fileterm', ''].join('\n'),
+			},
+			(rootDir) => {
+				const result = runPanini(rootDir);
+				assert.equal(result.status, 0, result.output);
+			},
+		);
+	});
+
+	test('loads inline project.yaml configuration without a configuration file', async () => {
 		await withFixture(
 			{
 				'README.md': 'This mentions flurbword.\n',
-				'.cspell/project-terms.txt': 'flurbword\n',
-				'cspell.config.yaml': [
-					"version: '0.2'",
-					'dictionaryDefinitions:',
-					'  - name: project-terms',
-					'    path: .cspell/project-terms.txt',
-					'    addWords: true',
-					'dictionaries:',
-					'  - project-terms',
+				'project.yaml': [
+					'schema-version: 1',
+					'modules:',
+					'  panini:',
+					'    version: v0.5.0',
+					'    configuration:',
+					'      spell-overrides:',
+					'        words:',
+					'          - flurbword',
 					'',
 				].join('\n'),
+			},
+			(rootDir) => {
+				const result = runPanini(rootDir);
+				assert.equal(result.status, 0, result.output);
+			},
+		);
+	});
+
+	test('accepts a repository-specific dictionary under .panini', async () => {
+		await withFixture(
+			{
+				'README.md': 'This mentions flurbword.\n',
+				'.panini/project-terms.txt': 'flurbword\n',
+				'panini.yaml': ['spell-overrides:', '  dictionaries:', '    project-terms: .panini/project-terms.txt', ''].join(
+					'\n',
+				),
 			},
 			(rootDir) => {
 				const result = runPanini(rootDir);
@@ -161,7 +209,7 @@ describe('Panini spelling checks', () => {
 		await withFixture(
 			{
 				'README.md': 'This mentions flurbword and behavior.\n',
-				'cspell.config.yaml': ["version: '0.2'", 'words:', '  - flurbword', ''].join('\n'),
+				'panini.yaml': ['spell-overrides:', '  words:', '    - flurbword', ''].join('\n'),
 			},
 			(rootDir) => {
 				const result = runPanini(rootDir);
@@ -171,14 +219,14 @@ describe('Panini spelling checks', () => {
 		);
 	});
 
-	test('supports an explicit project configuration path', async () => {
+	test('supports an explicit configuration path', async () => {
 		await withFixture(
 			{
 				'README.md': 'This mentions flurbword.\n',
-				'config/project.yaml': ["version: '0.2'", 'words:', '  - flurbword', ''].join('\n'),
+				'config/panini.yaml': ['spell-overrides:', '  words:', '    - flurbword', ''].join('\n'),
 			},
 			(rootDir) => {
-				const result = runPanini(rootDir, ['--config', 'config/project.yaml']);
+				const result = runPanini(rootDir, ['--config', 'config/panini.yaml']);
 				assert.equal(result.status, 0, result.output);
 			},
 		);
@@ -219,8 +267,22 @@ describe('Panini spelling checks', () => {
 		await withFixture({ 'README.md': 'Valid text.\n' }, (rootDir) => {
 			const result = runPanini(rootDir, ['--config', 'missing.yaml']);
 			assert.equal(result.status, 1, result.output);
-			assert.match(result.output, /Project configuration not found/);
+			assert.match(result.output, /Panini configuration file not found/);
 		});
+	});
+
+	test('reports invalid configuration through the CLI', async () => {
+		await withFixture(
+			{
+				'README.md': 'Valid text.\n',
+				'panini.yaml': 'version: "0.2"\n',
+			},
+			(rootDir) => {
+				const result = runPanini(rootDir);
+				assert.equal(result.status, 1, result.output);
+				assert.match(result.output, /Unsupported Panini configuration key/);
+			},
+		);
 	});
 
 	test('checks Panini itself with its local configuration', () => {

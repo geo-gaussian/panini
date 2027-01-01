@@ -1,0 +1,6 @@
+schema-version: 1
+name: panini
+actions:
+  spell-check: actions/spell-check
+local-command:
+  name: panini
