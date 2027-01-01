@@ -1,0 +1,5 @@
+spell-overrides:
+  words:
+    - Pāṇini
+  ignore-paths:
+    - tests/fixtures/**

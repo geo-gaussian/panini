@@ -5,29 +5,21 @@ import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { loadPaniniConfiguration, materialiseCspellConfig } from './config.mjs';
 
 const MODULE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_CONFIG = path.join(MODULE_ROOT, 'config/cspell.yaml');
 const CSPELL_BIN = path.join(MODULE_ROOT, 'node_modules/cspell/bin.mjs');
-const PROJECT_CONFIG_CANDIDATES = [
-	'cspell.config.yaml',
-	'cspell.config.yml',
-	'.cspell.yaml',
-	'.cspell.yml',
-	'.cspell.config.yaml',
-	'.cspell.config.yml',
-	'cspell.yaml',
-	'cspell.yml',
-];
 
 const USAGE = `Usage: panini check [options] [patterns...]
 
 Options:
   --root <path>    Repository root to check (default: current directory).
-  --config <path>  Project configuration overlay relative to the repository root.
+  --config <path>  Optional Panini configuration path relative to the repository root.
   -h, --help       Show this help.
 
-Patterns default to "**/*". Project configuration is auto-detected when present.
+Patterns default to "**/*". Configuration is loaded from project.yaml when declared,
+otherwise panini.yaml is auto-detected when present.
 `;
 
 export interface SpawnResult {
@@ -46,22 +38,6 @@ export interface RunOptions {
 }
 
 const defaultSpawn: SpawnFunction = (command, args, options) => spawnSync(command, args, options);
-
-export function findProjectConfig(rootDir: string, explicitConfig?: string): string | undefined {
-	const explicit = explicitConfig?.trim();
-	if (explicit) {
-		const configPath = path.resolve(rootDir, explicit);
-		if (!existsSync(configPath)) {
-			throw new Error(`Project configuration not found: ${configPath}`);
-		}
-		return configPath;
-	}
-	for (const candidate of PROJECT_CONFIG_CANDIDATES) {
-		const configPath = path.join(rootDir, candidate);
-		if (existsSync(configPath)) return configPath;
-	}
-	return undefined;
-}
 
 export function runCli(rawArgs: string[], options: RunOptions = {}): number {
 	if (rawArgs[0] === 'check') rawArgs.shift();
@@ -83,17 +59,24 @@ export function runCli(rawArgs: string[], options: RunOptions = {}): number {
 	if (!existsSync(rootDir) || !statSync(rootDir).isDirectory()) {
 		throw new Error(`Repository root is not a directory: ${rootDir}`);
 	}
-	const projectConfig = findProjectConfig(rootDir, values.config);
+	const loaded = loadPaniniConfiguration(rootDir, values.config);
+	const materialised = materialiseCspellConfig(loaded.overlay);
 	const patterns = positionals.length > 0 ? positionals : ['**/*'];
 	const cspellArgs = ['lint', '--no-progress', '--no-must-find-files', '--config', BASELINE_CONFIG];
-	if (projectConfig) cspellArgs.push('--config', projectConfig);
+	if (materialised) cspellArgs.push('--config', materialised.path);
+	for (const ignorePath of loaded.spellOverrides.ignorePaths) cspellArgs.push('--exclude', ignorePath);
 	cspellArgs.push(...patterns);
 
 	const spawn = options.spawn ?? defaultSpawn;
-	const result = spawn(process.execPath, [CSPELL_BIN, ...cspellArgs], {
-		cwd: rootDir,
-		stdio: 'inherit',
-	});
+	let result: SpawnResult;
+	try {
+		result = spawn(process.execPath, [CSPELL_BIN, ...cspellArgs], {
+			cwd: rootDir,
+			stdio: 'inherit',
+		});
+	} finally {
+		materialised?.cleanup();
+	}
 	if (result.error) throw result.error;
 	return result.status ?? 1;
 }

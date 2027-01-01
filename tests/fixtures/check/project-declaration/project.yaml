@@ -1,0 +1,14 @@
+schema-version: 1
+modules:
+  panini:
+    version: v0.5.0
+    configuration:
+      files:
+        - config/panini.yaml
+      spell-overrides:
+        words:
+          - inlineterm
+        ignore-paths:
+          - ignored/**
+        ignore-patterns:
+          - '/customterm/g'

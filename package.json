@@ -25,7 +25,8 @@
 	},
 	"dependencies": {
 		"@cspell/dict-el": "3.1.11",
-		"cspell": "10.7.0"
+		"cspell": "10.7.0",
+		"yaml": "2.9.1"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.5.0",

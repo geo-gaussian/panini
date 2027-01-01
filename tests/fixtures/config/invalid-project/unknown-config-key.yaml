@@ -1,0 +1,4 @@
+modules:
+  panini:
+    configuration:
+      unknown: true

@@ -1,0 +1,7 @@
+spell-overrides:
+  words:
+    - flurbword
+  ignore-paths:
+    - ignored/**
+  ignore-patterns:
+    - '/customterm/g'

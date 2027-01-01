@@ -1,0 +1,7 @@
+spell-overrides:
+  words:
+    - fileterm
+    - inlineterm
+  dictionaries:
+    biology: .panini/biology.txt
+    chemistry: .panini/biology.txt

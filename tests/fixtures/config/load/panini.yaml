@@ -1,0 +1,12 @@
+spell-overrides:
+  words:
+    - alphaterm
+    - alphaterm
+  ignore-paths:
+    - ignored/**
+    - ignored/**
+  ignore-patterns:
+    - "/one/g"
+    - "/one/g"
+  dictionaries:
+    biology: .panini/biology.txt
