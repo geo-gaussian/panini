@@ -30,7 +30,24 @@ Options:
 Patterns default to "**/*". Project configuration is auto-detected when present.
 `;
 
-function findProjectConfig(rootDir: string, explicitConfig?: string): string | undefined {
+export interface SpawnResult {
+	status?: number | null;
+	error?: Error;
+}
+
+export type SpawnFunction = (
+	command: string,
+	args: string[],
+	options: { cwd: string; stdio: 'inherit' },
+) => SpawnResult;
+
+export interface RunOptions {
+	spawn?: SpawnFunction;
+}
+
+const defaultSpawn: SpawnFunction = (command, args, options) => spawnSync(command, args, options);
+
+export function findProjectConfig(rootDir: string, explicitConfig?: string): string | undefined {
 	const explicit = explicitConfig?.trim();
 	if (explicit) {
 		const configPath = path.resolve(rootDir, explicit);
@@ -46,12 +63,11 @@ function findProjectConfig(rootDir: string, explicitConfig?: string): string | u
 	return undefined;
 }
 
-function main(): void {
-	const rawArgs = process.argv.slice(2);
+export function runCli(rawArgs: string[], options: RunOptions = {}): number {
 	if (rawArgs[0] === 'check') rawArgs.shift();
 	if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
 		console.log(USAGE);
-		return;
+		return 0;
 	}
 
 	const { values, positionals } = parseArgs({
@@ -73,17 +89,22 @@ function main(): void {
 	if (projectConfig) cspellArgs.push('--config', projectConfig);
 	cspellArgs.push(...patterns);
 
-	const result = spawnSync(process.execPath, [CSPELL_BIN, ...cspellArgs], {
+	const spawn = options.spawn ?? defaultSpawn;
+	const result = spawn(process.execPath, [CSPELL_BIN, ...cspellArgs], {
 		cwd: rootDir,
 		stdio: 'inherit',
 	});
 	if (result.error) throw result.error;
-	process.exitCode = result.status ?? 1;
+	return result.status ?? 1;
 }
 
-try {
-	main();
-} catch (error) {
-	console.error(error instanceof Error ? error.message : String(error));
-	process.exitCode = 1;
+export function main(rawArgs: string[] = process.argv.slice(2), options: RunOptions = {}): void {
+	try {
+		process.exitCode = runCli(rawArgs, options);
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : String(error));
+		process.exitCode = 1;
+	}
 }
+
+if (import.meta.main) main();

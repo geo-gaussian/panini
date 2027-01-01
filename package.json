@@ -18,6 +18,7 @@
 		"lint:spelling": "bun src/cli.mts check",
 		"lint:types": "bun check --no-script",
 		"test": "bun test --timeout=120000",
+		"test:coverage": "bun test --timeout=120000 --coverage",
 		"validate:actions": "bun test tests/actions.test.mts",
 		"format": "bun fmt \"**/*.{json,md,mjs,mts,ts,yaml,yml}\"",
 		"check": "bun src/cli.mts check"
